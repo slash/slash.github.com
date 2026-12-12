@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backwards Santa</title>
+<meta name="claude:search" content="A voice recorder game: record yourself saying a phrase like hello Santa Claus, then play it normally or in reverse. Say the backwards sound, record it, and reverse it again to hear your real words come back. Festive red and snow look with a big round record button and waveforms. Also known as a reverse audio player, backwards talking game, or reverse singing challenge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b3121d,#5a0a10);--card:light-dark(#fff,#1d1012);--ink:light-dark(#2a1014,#fbeff0);--soft:light-dark(#7a5a5e,#cdb3b6);--pine:light-dark(#11663b,#3fbf7a);--gold:#ffcf3f;--line:light-dark(#efdfe0,#3a2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+header{color:#fff;text-align:center;padding:28px 16px 8px;position:relative}
+h1{font:700 clamp(40px,9vw,64px)/1.05 "Mountains of Christmas",cursive;margin:0}
+header p{margin:6px auto 0;max-width:34em;opacity:.92}
+.snow{z-index:-1;position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#fff8 1.5px,transparent 2px),radial-gradient(#fff6 1px,transparent 1.5px);background-size:60px 60px,37px 37px;background-position:0 0,18px 22px;animation:fall 14s linear infinite;opacity:.6}
+@keyframes fall{to{background-position:0 600px,18px 422px}}
+@media(prefers-reduced-motion:reduce){.snow,.rec.on{animation:none}}
+main{max-width:720px;margin:0 auto;padding:8px 16px 48px;position:relative}
+.stage{text-align:center;padding:22px 0 26px}
+.rec{width:min(46vw,190px);aspect-ratio:1;border-radius:50%;border:8px solid #fff;background:radial-gradient(circle at 35% 30%,#ff5a5f,#d0101c 60%,#8d0a12);color:#fff;font:800 20px Nunito,sans-serif;cursor:pointer;box-shadow:0 10px 30px #0006;display:inline-grid;place-items:center;transition:transform .15s}
+.rec:hover{transform:scale(1.04)}
+.rec:focus-visible,button:focus-visible,label.btn:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.rec.on{background:radial-gradient(circle at 35% 30%,#fff,#ffe2e4 60%,#ffb3b8);color:#b3121d;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px #fff4}}
+.rec b{display:block;font-size:46px;line-height:1}
+#timer{color:#fff;font-weight:800;margin-top:12px;min-height:1.5em;font-size:18px}
+.alt{color:#fff;margin-top:6px;font-size:15px}
+.alt{display:grid;justify-items:center;gap:8px;margin-top:14px}.phone{position:relative;overflow:hidden;display:inline-block;background:#fff;color:#b3121d;border-radius:999px;padding:12px 22px;min-height:44px;cursor:pointer;font-weight:800;font-size:17px;box-shadow:0 4px 14px #0004}.phone:focus-within{outline:3px solid var(--gold);outline-offset:3px}.phone.glow{outline:4px solid var(--gold)}.alt small{max-width:30em;opacity:.9}
+.alt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;z-index:2}
+#msg{background:var(--gold);color:#2a1014;border-radius:12px;padding:12px 14px;margin:0 0 16px;display:none;font-weight:700}
+.steps{background:var(--card);border-radius:18px;padding:16px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0003}
+.steps h2{margin:0 0 6px;font-size:19px}
+.steps ol{margin:0;padding-left:22px}
+.steps li{margin:4px 0}
+.steps em{color:var(--pine);font-style:normal;font-weight:800}
+#clips{display:grid;gap:14px}
+.clip{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 6px 20px #0003}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.name{flex:1;font:800 17px Nunito,sans-serif;border:0;border-bottom:2px dashed var(--line);background:none;color:var(--ink);padding:4px 2px}
+.dur{color:var(--soft);font-size:14px}
+canvas{width:100%;height:64px;display:block;border-radius:10px;background:light-dark(#fff4f4,#2a1518)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:800 16px Nunito,sans-serif;border:0;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer}
+.fwd{background:var(--pine);color:#fff}
+.bwd{background:#b3121d;color:#fff}
+:root[data-theme=dark] .bwd{background:#ff5a5f;color:#2a1014}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bwd{background:#ff5a5f;color:#2a1014}}
+.del{background:none;color:var(--soft);padding:0 10px;min-width:44px}
+.empty{color:#fff;text-align:center;opacity:.85}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<header>
+  <h1>Backwards Santa</h1>
+  <p>Record your voice, then play it forwards or backwards. Can you say “hello Santa Claus” backwards so it comes out right?</p>
+</header>
+<main>
+  <div class="stage">
+    <button class="rec" id="rec" aria-label="Start recording"><span><b>●</b>Record</span></button>
+    <div id="timer"></div>
+    <div class="alt"><label class="phone" id="phoneBtn">🎤 Record on my phone instead<input type="file" id="file" accept="audio/*,video/*"></label>
+    <small>Pick “Take Video” or your voice recorder, say your words, then tap Use. Only the sound is kept.</small></div>
+  </div>
+  <div id="msg"></div>
+  <section class="steps">
+    <h2>How to play</h2>
+    <ol>
+      <li>Record yourself saying <em>“Hello Santa Claus”</em>.</li>
+      <li>Press <em>Play backwards</em> and listen to the funny sound.</li>
+      <li>Copy that backwards sound with your own voice and record it.</li>
+      <li>Play your new recording <em>backwards</em> — it says “Hello Santa Claus”!</li>
+    </ol>
+  </section>
+  <div id="clips"><p class="empty">Your recordings will appear here.</p></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const recBtn=$('#rec'),timer=$('#timer'),msg=$('#msg'),list=$('#clips');
+let ctx,rec,chunks=[],t0,tick,playing,n=0;
+const clips=[];
+const AC=()=>ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)());
+const say=t=>{msg.textContent=t;msg.style.display=t?'block':'none'};
+const fmt=s=>s.toFixed(1)+'s';
+
+async function addBlob(blob){
+  try{
+    const buf=await AC().decodeAudioData(await blob.arrayBuffer());
+    const rev=AC().createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
+    for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c).slice();d.reverse();rev.copyToChannel(d,c)}
+    clips.unshift({id:++n,name:'Recording '+n,buf,rev});
+    render();say('');
+  }catch(e){say('Sorry, that recording could not be read. Try again with “Take Video” or a voice memo.')}
+}
+
+function draw(cv,buf,back){
+  const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio;
+  const g=cv.getContext('2d'),d=buf.getChannelData(0),step=Math.max(1,Math.floor(d.length/w));
+  g.clearRect(0,0,w,h);g.fillStyle=back?'#d0101c':'#11663b';
+  for(let x=0;x<w;x++){
+    const i=back?d.length-1-x*step:x*step;let m=0;
+    for(let j=0;j<step;j+=8){const v=Math.abs(d[back?i-j:i+j]||0);if(v>m)m=v}
+    const bh=Math.max(1,m*h*.95);g.fillRect(x,(h-bh)/2,1,bh);
+  }
+}
+
+function render(){
+  if(!clips.length){list.innerHTML='<p class="empty">Your recordings will appear here.</p>';return}
+  list.innerHTML=clips.map(c=>`<div class="clip" data-id="${c.id}">
+    <div class="top"><input class="name" aria-label="Recording name" value=""><span class="dur">${fmt(c.buf.duration)}</span>
+    <button class="del" data-a="del" aria-label="Delete recording">✕</button></div>
+    <canvas></canvas>
+    <div class="row"><button class="fwd" data-a="fwd">▶ Play</button><button class="bwd" data-a="bwd">◀ Play backwards</button></div></div>`).join('');
+  list.querySelectorAll('.clip').forEach((el,i)=>{
+    const c=clips[i];el.querySelector('.name').value=c.name;
+    el.querySelector('.name').oninput=e=>c.name=e.target.value;
+    el.cv=el.querySelector('canvas');draw(el.cv,c.buf,false);
+  });
+}
+
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const el=b.closest('.clip'),c=clips.find(x=>x.id==el.dataset.id);
+  if(b.dataset.a==='del'){clips.splice(clips.indexOf(c),1);render();return}
+  const back=b.dataset.a==='bwd';
+  if(playing)try{playing.stop()}catch(_){}
+  AC().resume();
+  const s=AC().createBufferSource();s.buffer=back?c.rev:c.buf;s.connect(AC().destination);s.start();playing=s;
+  draw(el.cv,c.buf,back);
+});
+
+recBtn.onclick=async()=>{
+  AC().resume();
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks=[];rec=new MediaRecorder(stream);
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());clearInterval(tick);timer.textContent='';
+      recBtn.classList.remove('on');recBtn.innerHTML='<span><b>●</b>Record</span>';recBtn.setAttribute('aria-label','Start recording');
+      addBlob(new Blob(chunks,{type:rec.mimeType}));
+    };
+    rec.start();t0=Date.now();
+    recBtn.classList.add('on');recBtn.innerHTML='<span><b>■</b>Stop</span>';recBtn.setAttribute('aria-label','Stop recording');
+    tick=setInterval(()=>timer.textContent='Recording… '+fmt((Date.now()-t0)/1000),100);
+  }catch(e){
+    say('The red button can’t use the microphone here. Tap the white “Record on my phone instead” button just below it!');$('#phoneBtn').classList.add('glow');
+  }
+};
+
+$('#file').onchange=e=>{const f=e.target.files[0];if(f){say('Loading your recording…');addBlob(f)}e.target.value=''};
+addEventListener('resize',()=>list.querySelectorAll('.clip').forEach((el,i)=>draw(el.cv,clips[i].buf,false)));
+}
+</script>
+</body>
+</html>
